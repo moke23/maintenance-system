@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الصيانة - Maintenance ERP</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f0f4f8;display:flex;min-height:100vh}
+        .sidebar{width:220px;background:#0b3b5c;color:#fff;height:100vh;padding:20px 15px;position:fixed;overflow-y:auto;z-index:100;box-shadow:2px 0 10px rgba(0,0,0,0.2)}
+        .sidebar h2{font-size:20px;margin-bottom:25px;text-align:center;border-bottom:2px solid #1a6b8a;padding-bottom:15px}
+        .sidebar button{width:100%;padding:12px 10px;margin-bottom:8px;border:none;border-radius:10px;cursor:pointer;background:#1a6b8a;color:#fff;font-size:15px;font-weight:600;transition:all 0.3s ease;text-align:right}
+        .sidebar button:hover{background:#2a8aaa;transform:translateX(-5px)}
+        .main{margin-right:220px;padding:25px;width:100%;max-width:calc(100% - 220px)}
+        .card{background:#ffffff;padding:20px;border-radius:15px;margin-bottom:20px;box-shadow:0 4px 15px rgba(0,0,0,0.08)}
+        .card h3{color:#0b3b5c;margin-bottom:15px;font-size:18px;border-right:4px solid #1a6b8a;padding-right:12px}
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin-bottom:20px}
+        .stat{padding:20px;border-radius:15px;color:#fff;text-align:center;font-weight:600;font-size:14px;transition:transform 0.3s ease}
+        .stat:hover{transform:translateY(-5px)}
+        .stat span{display:block;font-size:32px;font-weight:700;margin-top:8px}
+        .blue{background:linear-gradient(135deg,#1a6b8a,#0b3b5c)}
+        .red{background:linear-gradient(135deg,#e53e3e,#c0392b)}
+        .green{background:linear-gradient(135deg,#38a169,#276749)}
+        .orange{background:linear-gradient(135deg,#d69e2e,#b7791f)}
+        .gold{background:linear-gradient(135deg,#f59e0b,#d97706)}
+        table{width:100%;border-collapse:collapse;font-size:14px}
+        th{background:#0b3b5c;color:#fff;padding:12px 10px;font-weight:600}
+        td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:center}
+        tr:hover td{background:#f7fafc}
+        input,select{padding:10px 12px;border-radius:10px;border:2px solid #e2e8f0;width:100%;font-size:14px;transition:border-color 0.3s ease;background:#fff}
+        input:focus,select:focus{outline:none;border-color:#1a6b8a;box-shadow:0 0 0 3px rgba(26,107,138,0.15)}
+        .form-group{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+        .form-group>*{flex:1;min-width:130px}
+        .btn{padding:10px 18px;border:none;border-radius:10px;cursor:pointer;color:#fff;font-weight:600;font-size:14px;transition:all 0.3s ease;white-space:nowrap}
+        .btn:hover{opacity:0.85;transform:translateY(-2px)}
+        .btn-add{background:#1a6b8a}
+        .btn-success{background:#38a169}
+        .btn-danger{background:#e53e3e;padding:5px 12px;font-size:13px}
+        .btn-danger:hover{background:#c0392b}
+        .btn-friday{background:#f59e0b;color:#000}
+        .btn-friday:hover{background:#d97706;color:#fff}
+        .tech-item{display:flex;justify-content:space-between;align-items:center;padding:12px 10px;border-bottom:1px solid #edf2f7;flex-wrap:wrap;gap:8px;transition:background 0.2s ease}
+        .tech-item:hover{background:#f7fafc;border-radius:8px}
+        .tech-item .name{font-weight:700;font-size:16px;color:#2d3748}
+        .tech-item .rate{font-size:20px;font-weight:700}
+        .tech-item .rate.high{color:#38a169}
+        .tech-item .rate.medium{color:#d69e2e}
+        .tech-item .rate.low{color:#e53e3e}
+        .tech-item .reason{font-size:12px;color:#718096}
+        .tech-item .orders-count{font-size:12px;color:#a0aec0}
+        .tech-item .details{font-size:12px;width:100%;margin-top:6px;padding:8px 12px;border-radius:8px;background:#fff5f5;border-right:3px solid #e53e3e;color:#c0392b;line-height:1.8}
+        .tech-item .details.success{background:#f0fff4;border-right-color:#38a169;color:#276749}
+        .tech-item .details.info{background:#ebf8ff;border-right-color:#3182ce;color:#2b6cb0}
+        .tech-item .details.friday{background:#fffbeb;border-right-color:#f59e0b;color:#92400e}
+        .friday-bonus{background:#fbbf24;color:#000;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700}
+        .friday-tech{background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:10px;margin-bottom:10px}
+        .friday-tech .name{font-weight:700;color:#92400e}
+        .location-badge{background:#edf2f7;padding:3px 10px;border-radius:15px;font-size:11px;color:#2d3748;display:inline-block}
+        .executed-badge{background:#c6f6d5;color:#22543d;padding:3px 10px;border-radius:15px;font-size:12px;font-weight:700}
+        .delete-btn{padding:4px 12px;background:#e53e3e;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;transition:all 0.2s ease}
+        .delete-btn:hover{background:#c0392b;transform:scale(1.05)}
+        #chart{max-height:300px;max-width:100%}
+        .friday-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+        .friday-tag{background:#fbbf24;padding:5px 15px;border-radius:20px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+        .friday-tag .remove{color:#e53e3e;cursor:pointer;font-weight:700;margin-right:5px}
+        .friday-tag .remove:hover{color:#c0392b}
+        @media(max-width:768px){.sidebar{width:180px;padding:15px 10px}.sidebar h2{font-size:16px}.sidebar button{font-size:13px;padding:10px 8px}.main{margin-right:180px;padding:15px;max-width:calc(100% - 180px)}.grid{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.stat span{font-size:24px}.form-group>*{min-width:100px}table{font-size:12px}th,td{padding:6px 4px}}
+        @media(max-width:480px){.sidebar{width:60px;padding:10px 5px}.sidebar h2{font-size:12px;display:none}.sidebar button{font-size:10px;padding:8px 4px;text-align:center;word-break:break-word}.main{margin-right:60px;padding:10px;max-width:calc(100% - 60px)}.grid{grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.stat{padding:12px;font-size:11px}.stat span{font-size:18px}.form-group{flex-direction:column}.form-group>*{min-width:100%}table{font-size:10px}th,td{padding:4px 2px}.btn{font-size:12px;padding:8px 12px}}
+    </style>
+</head>
+<body>
+
+   <div class="sidebar">
+    <h2 style="text-align:center;line-height:1.4;margin-bottom:20px">
+        🏢 مسك الدار للصيانة
+        <div style="font-size:12px;color:#cfe8ff;margin-top:5px">
+            نظام إدارة الفنيين
+        </div>
+    </h2>
+
+    <button onclick="show('dash')">📊 Dashboard</button>
+    <button onclick="show('tech')">👨‍🔧 Technicians</button>
+    <button onclick="show('orders')">📋 Orders</button>
+    <button onclick="show('rating')">⭐ التقييم</button>
+    <button onclick="show('friday')">🎁 بونس الجمعة</button>
+</div>
+
+    <div class="main">
+
+        <!-- DASHBOARD -->
+        <div id="dash">
+            <div class="grid">
+                <div class="stat blue">📦 إجمالي الطلبات<br><span id="t1">0</span></div>
+                <div class="stat red">❌ مرفوض<br><span id="t2">0</span></div>
+                <div class="stat green">✅ منفذ<br><span id="t3">0</span></div>
+                <div class="stat orange">👨‍🔧 الفنيين<br><span id="t4">0</span></div>
+                <div class="stat gold">🏆 أفضل فني<br><span id="bestTech">-</span></div>
+            </div>
+            <div class="card">
+                <h3>📊 توزيع الطلبات</h3>
+                <canvas id="chart"></canvas>
+            </div>
+        </div>
+
+        <!-- TECHNICIANS -->
+        <div id="tech" style="display:none">
+            <div class="card">
+                <h3>➕ إضافة فني جديد</h3>
+                <div class="form-group">
+                    <input id="techName" placeholder="✏️ اسم الفني">
+                    <button class="btn btn-add" onclick="addTech()">➕ إضافة</button>
+                </div>
+            </div>
+            <div class="card">
+                <h3>👨‍🔧 قائمة الفنيين</h3>
+                <div id="techList"></div>
+            </div>
+        </div>
+
+        <!-- ORDERS -->
+        <div id="orders" style="display:none">
+            <div class="card">
+                <h3>📝 إضافة طلب جديد</h3>
+                <div class="form-group">
+                    <select id="techSelect"></select>
+                    <input id="orderId" placeholder="🔢 رقم الطلب">
+                    <input id="fromLocation" placeholder="📍 من مكان">
+                    <input id="toLocation" placeholder="🏁 إلى مكان">
+                 <select id="status">
+    <option value="تم التنفيذ">✅ تم التنفيذ</option>
+    <option value="رفض الذهاب">❌ رفض الذهاب</option>
+    <option value="إلغاء">⚠️ إلغاء</option>
+    <option value="اختلاف سعر">💰 اختلاف سعر</option>
+</select>
+
+<select id="executionType">
+    <option value="">👨‍🔧 لم يتم تحديد المنفذ</option>
+    <option value="تم تنفيذه بواسطة فني شركة">👨‍🔧 تم تنفيذه بواسطة فني شركة</option>
+    <option value="تم تنفيذه بواسطة فني نسبة">💰 تم تنفيذه بواسطة فني نسبة</option>
+    <option value="العميل طالب سبوت لايت من شركه معينه">العميل طالب سبوت لايت من شركه معينه</option>
+</select>
+
+<select id="reasonType" onchange="toggleReasonInput()">
+    <option value="">📝 السبب</option>
+    <option value="عدم وجود سلم">عدم وجود سلم</option>
+    <option value="مسافه بعيده">مسافه بعيده</option>
+<option value="يقول لا يوجد بنزين في السياره">يقول لا يوجد بنزين في السياره</option>
+<option value="يقول الطلب ما يستاهل المشوار شوف حد هناك">يقول الطلب ما يستاهل المشوار شوف حد هناك</option>
+<option value="بدون">بدون</option>
+    <option value="سبب آخر">سبب آخر</option>
+</select>
+
+<input id="customReasonText" type="text"
+placeholder="✏️ اكتب الملاحظة هنا"
+style="display:none; margin-top:8px;">
+                    <input type="date" id="orderDate">
+<input
+    type="number"
+    id="orderAmount"
+    placeholder="💰 مبلغ التقفيل (اختياري)"
+    min="0"
+    step="0.001">
+                    <button class="btn btn-success" onclick="addOrder()">💾 حفظ</button>
+                </div>
+            </div>
+            <div class="card">
+                <h3>📋 قائمة الطلبات</h3>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>فني</th>
+                                <th>طلب</th>
+                                <th>📍 من</th>
+                                <th>🏁 إلى</th>
+                                <th>حالة</th>
+                                <th>📅 التاريخ</th>
+                                <th>🗑️</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orderTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- RATING -->
+        <div id="rating" style="display:none">
+            <div class="card">
+                <h3>⭐ تقييم الفنيين اليومي</h3>
+<div style="margin:15px 0">
+    <button class="btn btn-success" onclick="exportToExcel()">
+        📥 تحميل تقرير Excel
+    </button>
+</div>
+                <div style="display:flex;flex-wrap:wrap;gap:15px;margin-bottom:15px;font-size:13px;color:#4a5568;">
+<span>❌ رفض الذهاب <strong style="color:#e53e3e;">-2</strong></span>
+<span>⚠️ إلغاء <strong style="color:#d69e2e;">-0.5</strong></span>
+<span>💰 اختلاف سعر <strong style="color:#6b46c1;">-1</strong></span>
+<span>🎁 بونس الجمعة <strong style="color:#f59e0b;">+5</strong></span>
+                </div>
+                <div id="ratingList"></div>
+            </div>
+        </div>
+
+        <!-- FRIDAY BONUS -->
+        <div id="friday" style="display:none">
+            <div class="card">
+                <h3>🎁 إدارة بونس الجمعة</h3>
+                <p style="color:#718096;margin-bottom:15px;">أضف الفنيين اللي بينزلوا يوم الجمعة ليزيد تقييمهم <strong>5 نقاط إضافية</strong></p>
+                <div class="form-group">
+                    <select id="fridayTechSelect"></select>
+                    <button class="btn btn-friday" onclick="addFridayTech()">➕ إضافة فني الجمعة</button>
+                </div>
+                <div style="margin-top:15px;">
+                    <h4 style="color:#92400e;margin-bottom:10px;">🎯 الفنيين اللي بينزلوا الجمعة:</h4>
+                    <div id="fridayList" class="friday-list"></div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>📊 تأثير بونس الجمعة</h3>
+                <p style="color:#718096;">الفنيين المضافين لقائمة الجمعة ياخدوا <strong>+5 نقاط</strong> إضافية في التقييم</p>
+                <div id="fridayImpact"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ===== DATA =====
+        let techs = JSON.parse(localStorage.getItem("techs") || "[]");
+let orders = JSON.parse(localStorage.getItem("orders") || "[]");
+let fridayTechs = JSON.parse(localStorage.getItem("fridayTechs") || "[]");
+
+// 👇 ضيف ده تحتهم مباشرة
+let techSkills = JSON.parse(localStorage.getItem("techSkills") || "{}");
+
+        // ===== TECH RATING ENGINE =====
+function getTechLevel(rate){
+
+    let levels = [
+    {name: "🔌 بلاكات وأفياش", min: 0, score: 75},
+    {name: "💡 ليتات وإنارة", min: 30, score: 85},
+    {name: "⚡ أعطال وشورتات", min: 60, score: 88},
+    {name: "🛠️ سحب خطوط ولوحات", min: 85, score: 90},
+    {name: "🏠 تمديدات كهربائية", min: 95, score: 95},
+    {name: "🏆 مشاريع وتمديدات كاملة", min: 100, score: 100}
+];
+
+    let currentIndex = 0;
+
+    for(let i = 0; i < levels.length; i++){
+        if(rate >= levels[i].min){
+            currentIndex = i;
+        }
+    }
+
+    let html = `🏅 مستوى الفني<br><br>`;
+
+levels.forEach((lvl, i) => {
+
+    let status = "";
+    let color = "";
+
+    if (i === currentIndex) {
+        status = "🔥 أنت هنا";
+        color = "style='color:#e53e3e;font-weight:bold;'";
+    } 
+    else if (i < currentIndex) {
+        status = "✅ تم تجاوزها";
+        color = "style='color:#38a169;'";
+    } 
+    else {
+        let drop = lvl.score - rate;
+        status = `⬜ هتنزل تقييمك (-${drop}%)`;
+        color = "style='color:#718096;'";
+    }
+
+    html += `<span ${color}>${status}</span> ${lvl.name} (${lvl.score}%)<br>`;
+});
+
+    html += `<br>📊 التقييم الحالي: ${rate}%`;
+
+    if(rate < 50){
+        html += `<br>⚠️ أداء ضعيف`;
+    } 
+    else if(rate < 70){
+        html += `<br>📉 متوسط`;
+    } 
+    else if(rate < 90){
+        html += `<br>👍 مستقر`;
+    } 
+    else {
+        html += `<br>🏆 ممتاز`;
+    }
+
+    return html;
+}
+        function getTechRating(techName) {
+            const techOrders = orders.filter(o => o.tech === techName);
+            const isFridayTech = fridayTechs.includes(techName);
+
+            if (techOrders.length === 0) {
+                let rate = 100;
+                let points = 0;
+                let reason = "✨ لا توجد طلبات (سجل نظيف)";
+                if (isFridayTech) {
+                    points += 5;
+                    reason += " + بونس الجمعة 🎁";
+                }
+                return {
+                    rate: rate,
+                    reason: reason,
+                    executed: 0,
+                    total: 0,
+                    fridayBonus: isFridayTech,
+                    points: points,
+                    problemOrders: [],
+                    isFridayTech: isFridayTech,
+                    deduction: 0
+                };
+            }
+
+            const total = techOrders.length;
+            const executedOrders = techOrders.filter(o => o.status === "تم التنفيذ");
+            const refused = techOrders.filter(o => o.status.trim() === "رفض الذهاب");
+            const canceled = techOrders.filter(o => o.status === "إلغاء");
+            const priceDiff = techOrders.filter(o => o.status === "اختلاف سعر");
+            const executed = executedOrders.length;
+
+            let rate = 100;
+let deduction = 0;
+
+deduction += refused.length * 2;      // رفض = 2 نقطة
+deduction += canceled.length * 0.5;   // إلغاء = 0.5 نقطة
+deduction += priceDiff.length * 1;  // اختلاف سعر = 1 نقطة
+
+rate = rate - deduction;
+rate = Math.max(0, Math.min(100, Math.round(rate)));
+
+
+            let points = 0;
+points += executed * 5;
+points -= refused.length * 5;
+points -= canceled.length * 3;
+points -= priceDiff.length * 2;
+
+if (isFridayTech) {
+    points += 5;
+    rate += 5;
+    if (rate > 100) rate = 100;
+}
+
+let reason = "";
+            if (rate === 100 && total > 0) {
+                reason = "✅ ممتاز - جميع الطلبات منفذة";
+            } else if (rate >= 90) {
+                reason = "👍 جيد جداً";
+            } else if (rate >= 80) {
+                reason = "👌 مقبول";
+            } else if (rate >= 70) {
+                reason = "⚠️ يحتاج تحسين";
+            } else {
+                reason = "🔴 ضعيف جداً";
+            }
+
+            if (isFridayTech) {
+                reason += " 🎁 بونس الجمعة (+5 نقاط)";
+            }
+
+            const problemOrders = [...refused, ...canceled, ...priceDiff];
+
+            return {
+                rate: rate,
+                reason: reason,
+                executed: executed,
+                total: total,
+                fridayBonus: isFridayTech,
+                points: points,
+                problemOrders: problemOrders,
+                isFridayTech: isFridayTech,
+                refusedCount: refused.length,
+                canceledCount: canceled.length,
+                priceDiffCount: priceDiff.length,
+                deduction: deduction
+            };
+        }
+
+        // ===== CRUD OPERATIONS =====
+        function save() {
+            localStorage.setItem("techs", JSON.stringify(techs));
+            localStorage.setItem("orders", JSON.stringify(orders));
+            localStorage.setItem("fridayTechs", JSON.stringify(fridayTechs));
+            update();
+        }
+
+        function show(id) {
+            ["dash", "tech", "orders", "rating", "friday"].forEach(i => {
+                document.getElementById(i).style.display = "none";
+            });
+            document.getElementById(id).style.display = "block";
+            if (id === "friday") updateFriday();
+        }
+
+        function addTech() {
+            const n = document.getElementById("techName").value.trim();
+            if (!n) return alert("❌ يرجى إدخال اسم الفني");
+            if (techs.includes(n)) return alert("⚠️ هذا الفني موجود بالفعل");
+            techs.push(n);
+            document.getElementById("techName").value = "";
+            save();
+        }
+
+        function addOrder() {
+
+    const tech = document.getElementById("techSelect").value;
+    const id = document.getElementById("orderId").value.trim();
+    const fromLoc = document.getElementById("fromLocation").value.trim();
+    const toLoc = document.getElementById("toLocation").value.trim();
+    const status = document.getElementById("status").value;
+    const executionType = document.getElementById("executionType").value;
+
+    let reasonType = document.getElementById("reasonType").value;
+    if (reasonType === "سبب آخر") {
+        reasonType = document.getElementById("customReasonText").value.trim();
+    }
+
+    const date = document.getElementById("orderDate").value;
+
+    // ← احفظه كرقم
+    const amount = Number(document.getElementById("orderAmount").value) || 0;
+
+    if (!tech) return alert("❌ يرجى اختيار فني");
+    if (!id) return alert("❌ يرجى إدخال رقم الطلب");
+    if (!date) return alert("❌ يرجى اختيار التاريخ");
+
+    orders.push({
+        tech,
+        id,
+        from: fromLoc,
+        to: toLoc,
+        status,
+        executionType,
+        reasonType,
+        amount,
+        date
+    });
+
+    save();
+}
+
+        // ===== FRIDAY BONUS FUNCTIONS =====
+        function addFridayTech() {
+            const tech = document.getElementById("fridayTechSelect").value;
+            if (!tech) return alert("❌ يرجى اختيار فني");
+            if (fridayTechs.includes(tech)) return alert("⚠️ هذا الفني مضاف بالفعل لقائمة الجمعة");
+            fridayTechs.push(tech);
+            save();
+            updateFriday();
+        }
+
+        function removeFridayTech(tech) {
+            if (!confirm(`⚠️ هل تريد إزالة ${tech} من قائمة الجمعة؟`)) return;
+            fridayTechs = fridayTechs.filter(t => t !== tech);
+            save();
+            updateFriday();
+        }
+
+        function updateFriday() {
+            document.getElementById("fridayTechSelect").innerHTML = techs.map(t =>
+                `<option value="${t}">${t}</option>`
+            ).join("");
+
+            if (fridayTechs.length === 0) {
+                document.getElementById("fridayList").innerHTML =
+                    `<p style="color:#a0aec0;">🚫 لا يوجد فنيين مضافين لقائمة الجمعة</p>`;
+                document.getElementById("fridayImpact").innerHTML = "";
+                return;
+            }
+
+            document.getElementById("fridayList").innerHTML = fridayTechs.map(t => {
+                const r = getTechRating(t);
+                return `<div class="friday-tag">
+                    🎁 ${t} (${r.rate}% | ${r.points} نقطة)
+                    <span class="remove" onclick="removeFridayTech('${t}')">✕</span>
+                </div>`;
+            }).join("");
+
+            document.getElementById("fridayImpact").innerHTML = fridayTechs.map(t => {
+                const r = getTechRating(t);
+                return `<div class="tech-item friday-tech">
+                    <span class="name">🎁 ${t}</span>
+                    <span>
+                        <span class="rate high">${r.rate}%</span>
+                        <span class="orders-count">(${r.total} طلب | ${r.points} نقطة)</span>
+                        <span class="friday-bonus">+5 بونس الجمعة</span>
+                    </span>
+                    <span class="reason">${r.reason}</span>
+                </div>`;
+            }).join("");
+        }
+
+        // ===== RENDER =====
+        function update() {
+            // Stats
+            const totalOrders = orders.length;
+            const refused = orders.filter(o => o.status === "رفض الذهاب").length;
+            const completed = orders.filter(o => o.status === "تم التنفيذ").length;
+
+            document.getElementById("t1").innerText = totalOrders;
+            document.getElementById("t2").innerText = refused;
+            document.getElementById("t3").innerText = completed;
+            document.getElementById("t4").innerText = techs.length;
+
+            // Best Tech
+            let best = null, bestRate = -1, bestPoints = -1;
+            techs.forEach(t => {
+                const r = getTechRating(t);
+                if (r.rate > bestRate || (r.rate === bestRate && r.points > bestPoints)) {
+                    bestRate = r.rate;
+                    bestPoints = r.points;
+                    best = t;
+                }
+            });
+            document.getElementById("bestTech").innerText = best ? `${best} (${bestRate}%)` : "-";
+
+          document.getElementById("techList").innerHTML = techs.map((t, i) => {
+    const r = getTechRating(t);
+    const bonus = r.isFridayTech ? '🎁' : '';
+
+    return `
+    <div class="tech-item">
+        <span class="name">${t} ${bonus}</span>
+
+        <span>
+            التقييم: ${r.rate}% | نقاط: ${r.points} | طلبات: ${r.total}
+        </span>
+
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn btn-success" onclick="editTech(${i})">✏️ تعديل</button>
+            <button class="delete-btn" onclick="deleteTech(${i})">🗑️ حذف</button>
+        </div>
+    </div>
+    `;
+}).join("");	
+
+            // Tech Select
+            document.getElementById("techSelect").innerHTML = techs.map(t =>
+                `<option value="${t}">${t}</option>`
+            ).join("");
+
+            // Orders Table
+            const recentOrders = orders.slice(-30).reverse();
+            document.getElementById("orderTable").innerHTML = recentOrders.map((o, index) => {
+                let dateDisplay = o.date || '-';
+                if (o.date) {
+                    const d = new Date(o.date + 'T00:00:00');
+                    const dayName = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()];
+                    dateDisplay = `${dayName} ${o.date}`;
+                }
+
+                const fromDisplay = o.from || '-';
+                const toDisplay = o.to || '-';
+                const originalIndex = orders.indexOf(o);
+
+                const statusDisplay = o.status === "تم التنفيذ" ?
+                    `<span class="executed-badge">✅ ${o.status}</span>` :
+                    o.status;
+
+                return `<tr>
+                    <td>${index + 1}</td>
+                    <td>${o.tech}</td>
+                    <td>${o.id}</td>
+                    <td><span class="location-badge">📍 ${fromDisplay}</span></td>
+                    <td><span class="location-badge">🏁 ${toDisplay}</span></td>
+                    <td>${statusDisplay}</td>
+                    <td>${dateDisplay}</td>
+                    <td><button class="delete-btn" onclick="deleteOrder(${originalIndex})">🗑️</button></td>
+                </tr>`;
+            }).join("");
+
+            // Rating List
+            const sorted = [...techs].sort((a, b) => {
+                const ra = getTechRating(a);
+                const rb = getTechRating(b);
+                if (rb.rate !== ra.rate) return rb.rate - ra.rate;
+                return rb.points - ra.points;
+            });
+
+            document.getElementById("ratingList").innerHTML = sorted.map((t, i) => {
+                const r = getTechRating(t);
+const techLevel = getTechLevel(r.rate);
+                let rateClass = "high";
+                if (r.rate < 50) rateClass = "low";
+                else if (r.rate < 70) rateClass = "medium";
+
+                const medal = i === 0 && r.rate > 0 ? "🏆 " : "";
+                const rank = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}.`;
+                const bonusTag = r.isFridayTech ?
+                    '<span class="friday-bonus">🎁 بونس الجمعة</span>' :
+                    '';
+
+                let detailsHtml = '';
+
+if (r.problemOrders && r.problemOrders.length > 0) {
+
+    r.problemOrders.forEach(o => {
+        detailsHtml += `
+        <div style="
+            margin-top:8px;
+            padding:10px;
+            background:#fff5f5;
+            border-right:4px solid #e53e3e;
+            border-radius:8px;
+            font-size:13px;
+            line-height:1.6;
+        ">
+            <div>📄 <b>الحالة:</b> ${o.status}</div>
+            <div>🔢 <b>الطلب:</b> ${o.id}</div>
+            <div>👨‍🔧 <b>التنفيذ:</b> ${o.executionType || '-'}</div>
+            <div>📝 <b>السبب:</b> ${o.reasonType || '-'}</div>
+            <div>📅 <b>التاريخ:</b> ${o.date || '-'}</div>
+        </div>
+        `;
+    });
+
+} else {
+    detailsHtml = `<div style="color:#718096">✨ لا توجد مشاكل</div>`;
+}
+                if (r.problemOrders.length > 0) {
+                    const refusedList = r.problemOrders.filter(o => o.status === "رفض الذهاب");
+                    const canceledList = r.problemOrders.filter(o => o.status === "إلغاء");
+                    const priceDiffList = r.problemOrders.filter(o => o.status === "اختلاف سعر");
+
+                    let problemLines = [];
+                    if (refusedList.length > 0) {
+                     refusedList.forEach(o => {
+  problemLines.push(
+`💰 اختلاف سعر: ${o.id}
+👨‍🔧 ${o.executionType || '-'}
+📝 ${o.reasonType || '-'}
+${o.amount && Number(o.amount) > 0 ? `💰 مبلغ التقفيل: ${Number(o.amount).toFixed(3)} K.D` : ''}
+📅 ${o.date || 'بدون تاريخ'}
+📍 ${o.from || '-'} ← ${o.to || '-'}`
+);
+});
+
+                    }
+                    if (canceledList.length > 0) {
+                        canceledList.forEach(o => {
+                            problemLines.push(`⚠️ إلغاء: ${o.id} (${o.date || 'بدون تاريخ'})`);
+                        });
+                    }
+                    if (priceDiffList.length > 0) {
+                        priceDiffList.forEach(o => {
+    problemLines.push(
+`💰 اختلاف سعر: ${o.id}
+👨‍🔧 ${o.executionType || '-'}
+📝 ${o.reasonType || '-'}
+${o.amount && Number(o.amount) > 0 ? `💰 مبلغ التقفيل: ${Number(o.amount).toFixed(3)} K.D` : ''}
+📅 ${o.date || 'بدون تاريخ'}
+📍 ${o.from || '-'} ← ${o.to || '-'}`
+);
+});
+                    }
+
+                    detailsHtml = `
+<div class="details" style="
+display:flex;
+justify-content:space-between;
+align-items:flex-start;
+gap:20px;
+">
+
+<div>
+🚫 مشاكل:<br>
+${problemLines.join('<br>')}
+<br>
+(نقص ${r.deduction}%)
+</div>
+
+<div style="
+text-align:left;
+font-weight:bold;
+color:#0b3b5c;
+min-width:180px;
+">
+⚡ مستوى الفني<br>
+${techLevel}
+</div>
+
+</div>`;
+                } else if (r.executed > 0) {
+                    detailsHtml =
+                        `<div class="details success">✅ جميع الطلبات منفذة بنجاح (${r.executed} طلب)</div>`;
+                } else if (r.total === 0) {
+                    detailsHtml = `<div class="details info">✨ لا توجد طلبات (سجل نظيف)</div>`;
+                }
+
+                if (r.isFridayTech && r.executed > 0) {
+                    detailsHtml +=
+                        `<div class="details friday">🎁 بونس الجمعة: +5 نقاط إضافية</div>`;
+                }
+
+                return `<div class="tech-item">
+                    <span class="name">${rank} ${medal}${t}</span>
+                    <span>
+                        <span class="rate ${rateClass}">${r.rate}%</span>
+                        <span class="orders-count">(${r.total} طلب | ${r.points} نقطة)</span>
+                        ${bonusTag}
+                    </span>
+                    <span class="reason">${r.reason}</span>
+                    ${detailsHtml}
+                </div>`;
+            }).join("");
+
+            // Chart
+            draw();
+
+            if (document.getElementById("friday").style.display !== "none") {
+                updateFriday();
+            }
+        }
+
+        // ===== CHART =====
+        function draw() {
+            const canvas = document.getElementById("chart");
+            const parent = canvas.parentNode;
+            const newCanvas = document.createElement("canvas");
+            newCanvas.id = "chart";
+            parent.replaceChild(newCanvas, canvas);
+
+new Chart(newCanvas, {
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { font: { size: 13 } }
+                        }
+                    }
+                }
+            });
+        }
+function deleteOrder(index) {
+    if (!confirm("⚠️ هل تريد حذف هذا الطلب؟")) return;
+    orders.splice(index, 1);
+    save();
+}
+function deleteTech(index) {
+    if (!confirm("⚠️ هل تريد حذف هذا الفني؟")) return;
+
+    const techName = techs[index];
+
+    // امسح كل الطلبات المرتبطة بيه
+    orders = orders.filter(o => o.tech !== techName);
+
+    // امسحه من قائمة الجمعة لو موجود
+    fridayTechs = fridayTechs.filter(t => t !== techName);
+
+    techs.splice(index, 1);
+
+    save();
+}
+
+function editTech(index) {
+    const oldName = techs[index];
+    const newName = prompt("✏️ عدّل اسم الفني:", oldName);
+
+    if (!newName || newName.trim() === "") return;
+
+    const trimmed = newName.trim();
+
+    // تحديث اسم الفني في الطلبات
+    orders = orders.map(o => {
+        if (o.tech === oldName) {
+            return { ...o, tech: trimmed };
+        }
+        return o;
+    });
+
+    // تحديث الجمعة
+    const fridayIndex = fridayTechs.indexOf(oldName);
+    if (fridayIndex !== -1) {
+        fridayTechs[fridayIndex] = trimmed;
+    }
+
+    techs[index] = trimmed;
+
+    save();
+}
+      // ===== INIT =====
+
+document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('orderDate').value = today;
+    update();
+    updateFriday();
+});
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+
+function exportToExcel() {
+
+    let summary = [];
+    let details = [];
+
+    // ترتيب الفنيين (Top performance أولاً)
+    let rankedTechs = [...techs].sort((a, b) => {
+        const ra = getTechRating(a);
+        const rb = getTechRating(b);
+        return rb.rate - ra.rate || rb.points - ra.points;
+    });
+
+    rankedTechs.forEach((tech, index) => {
+
+        const r = getTechRating(tech);
+
+        const refused = r.refusedCount || 0;
+        const canceled = r.canceledCount || 0;
+        const priceDiff = r.priceDiffCount || 0;
+
+        const totalIssues = refused + canceled + priceDiff;
+
+        let level =
+            r.rate >= 90 ? "🏆 ممتاز" :
+            r.rate >= 80 ? "👍 جيد جداً" :
+            r.rate >= 70 ? "👌 جيد" :
+            r.rate >= 60 ? "⚠️ متوسط" : "🔴 ضعيف";
+
+        // =========================
+        // 📊 DASHBOARD (مطور)
+        // =========================
+        summary.push({
+            "🏅 الترتيب": index + 1,
+            "👨‍🔧 الفني": tech,
+            "📊 التقييم": r.rate + "%",
+            "📦 عدد الطلبات": r.total || 0,
+            "❌ رفض": refused,
+            "⚠️ إلغاء": canceled,
+            "💰 اختلاف سعر": priceDiff,
+            "🚨 إجمالي المشاكل": totalIssues,
+            "⭐ النقاط": r.points || 0,
+            "📈 المستوى": level,
+            "🎁 بونس الجمعة": r.isFridayTech ? "نعم" : "لا",
+            "🏆 الحالة": index === 0 ? "أفضل فني" : ""
+        });
+
+        // =========================
+        // DETAILS SHEET
+        // =========================
+        const techOrders = orders.filter(o => o.tech === tech);
+
+        if (techOrders.length === 0) {
+            details.push({
+                "الفني": tech,
+                "الطلب": "✨ سجل نظيف",
+                "الحالة": "-",
+                "التفاصيل": "لا يوجد طلبات",
+                "التاريخ": "-"
+            });
+        } else {
+            techOrders.forEach(o => {
+
+                let icon =
+                    o.status === "تم التنفيذ" ? "✅" :
+                    o.status === "رفض الذهاب" ? "❌" :
+                    o.status === "إلغاء" ? "⚠️" :
+                    o.status === "اختلاف سعر" ? "💰" : "📌";
+
+                details.push({
+                    "الفني": tech,
+                    "الطلب": o.id,
+                    "الحالة": icon + " " + o.status,
+                    "من": o.from || "-",
+                    "إلى": o.to || "-",
+                    "التنفيذ": o.executionType || "-",
+                    "السبب": o.reasonType || "-",
+                    "المبلغ": (o.amount ? o.amount.toFixed(3) + " KD" : "0"),
+                    "التاريخ": o.date || "-"
+                });
+            });
+        }
+    });
+
+    let wb = XLSX.utils.book_new();
+
+    let ws1 = XLSX.utils.json_to_sheet(summary);
+    let ws2 = XLSX.utils.json_to_sheet(details);
+
+    // =========================
+    // 🎨 تحسين عرض الأعمدة (Dashboard احترافي)
+    // =========================
+    ws1["!cols"] = [
+        { wch: 8 },   // الترتيب
+        { wch: 25 },  // الفني
+        { wch: 12 },  // التقييم
+        { wch: 15 },  // الطلبات
+        { wch: 10 },  // رفض
+        { wch: 10 },  // إلغاء
+        { wch: 15 },  // اختلاف سعر
+        { wch: 18 },  // المشاكل
+        { wch: 10 },  // النقاط
+        { wch: 15 },  // المستوى
+        { wch: 12 },  // بونس الجمعة
+        { wch: 15 }   // الحالة
+    ];
+
+    ws2["!cols"] = [
+        { wch: 20 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 20 },
+        { wch: 20 },
+        { wch: 15 },
+        { wch: 12 }
+    ];
+
+    // =========================
+    // 📁 Sheets
+    // =========================
+    XLSX.utils.book_append_sheet(wb, ws1, "📊 Dashboard");
+    XLSX.utils.book_append_sheet(wb, ws2, "📋 Details");
+
+    // =========================
+    // 💾 Export
+    // =========================
+    XLSX.writeFile(wb, "🔥_تقرير_إدارة_الفنيين.xlsx");
+}
+</script>
+
+</body>
+</html>
